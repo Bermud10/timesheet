@@ -1,0 +1,14 @@
+<div id="tile-{{ day.date|date:'Y-m-d' }}"
+     class="tile {{ day.color }}{% if day.date == selected %} selected{% endif %}"
+     {% if oob %}hx-swap-oob="outerHTML"{% endif %}
+     hx-get="{% url 'core:day_panel' employee.id day.date|date:'Y-m-d' %}"
+     hx-target="#panel"
+     hx-on:click="document.querySelectorAll('.tile.selected').forEach(e=>e.classList.remove('selected'));this.classList.add('selected');">
+ <span class="num">{{ day.date|date:'j' }}</span>
+ {% if day.status %}
+  <span class="t">{{ day.time_in|time:'H:i' }}-{{ day.time_out|time:'H:i' }}</span>
+  <span class="t">Заказы: {{ day.orders }}</span>
+  <span class="t">Переработка: {{ day.overtime|floatformat:0 }}</span>
+ {% endif %}
+ {% if day.overtime > 0 %}<span class="badge">+{{ day.overtime|floatformat:0 }}ч</span>{% endif %}
+</div>

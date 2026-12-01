@@ -1,14 +1,13 @@
 from calendar import monthrange
-from datetime import date, time
+from datetime import date, time, timedelta
 from decimal import Decimal
 
 from django.contrib import messages
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from datetime import date, time, timedelta
 
-from .models import CalendarDay, DayType, Employee, WorkDay, WorkStatus
+from .models import CalendarDay, DayType, Employee, WorkDay, WorkStatus, ConfigTag, OrderItem, Product
 from . import services as s
 
 MONTHS_RU = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
@@ -23,6 +22,13 @@ def _month_ctx(y, m):
             "prev": {"y": prev.year, "m": prev.month},
             "next": {"y": nxt.year, "m": nxt.month},
             "month_start": date(y, m, 1), "month_end": date(y, m, monthrange(y, m)[1])}
+
+def _panel_ctx(emp, dt):
+    wd = WorkDay.objects.filter(employee=emp, date=dt).prefetch_related("order_items").first()
+    orders_list = sorted({it.order_number for it in wd.order_items.all() if not it.is_deleted}) if wd else []
+    return {"date": dt, "wd": wd, "orders_list": orders_list,
+            "overtime": s.day_overtime(wd), "time_in": wd.time_in if wd else None,
+            "time_out": wd.time_out if wd else None, "status": wd.status if wd else None}
 
 
 def _get_month(request):
@@ -59,13 +65,27 @@ def dashboard(request):
 def employee_month(request, pk):
     emp = get_object_or_404(Employee, pk=pk)
     y, m = _get_month(request)
-    cals = {c.date: c for c in CalendarDay.objects.filter(date__year=y, date__month=m)}
-    wds = {w.date: w for w in WorkDay.objects.filter(employee=emp, date__year=y, date__month=m)}
-    rows = [_row(emp, date(y, m, d), cals.get(date(y, m, d)), wds.get(date(y, m, d)))
-            for d in range(1, monthrange(y, m)[1] + 1)]
+    grid = s.month_grid(emp, y, m)
+    raw = request.GET.get("date")
+    if raw:
+        sel_date = date.fromisoformat(raw)
+    else:
+        today = date.today()
+        sel_date = today if (today.year, today.month) == (y, m) else grid[0]["date"]
     return render(request, "core/employee_month.html",
-                  {**_month_ctx(y, m), "employee": emp, "rows": rows,
-                   "sum": s.month_summary(emp, y, m), "statuses": WorkStatus.choices})
+                  {**_month_ctx(y, m), "employee": emp, "grid": grid,
+                   "sel": _panel_ctx(emp, sel_date), "selected": sel_date,
+                   "statuses": WorkStatus.choices,
+                   "money": s.month_money(emp, y, m),
+                   "coverage": s.month_coverage(emp, y, m),
+                   "quality": s.month_card_quality(emp, y, m),
+                   "cards": s.month_cards(emp, y, m)})
+
+def day_panel(request, pk, date):
+    emp = get_object_or_404(Employee, pk=pk)
+    d = date.fromisoformat(date)
+    return render(request, "core/_panel.html",
+                  {"employee": emp, "sel": _panel_ctx(emp, d), "statuses": WorkStatus.choices})
 
 
 def save_day(request, pk, date):
@@ -73,16 +93,15 @@ def save_day(request, pk, date):
     d = date.fromisoformat(date)
     wd, _ = WorkDay.objects.get_or_create(employee=emp, date=d)
     wd.status = request.POST.get("status") or WorkStatus.WORKED
-    tin = request.POST.get("time_in")
-    tout = request.POST.get("time_out")
+    tin = request.POST.get("time_in"); tout = request.POST.get("time_out")
     wd.time_in = time.fromisoformat(tin) if tin else None
     wd.time_out = time.fromisoformat(tout) if tout else None
     if wd.status == WorkStatus.TRIP and wd.trip_rate_applied is None:
         wd.trip_rate_applied = emp.avg_trip_hourly_rate
     wd.save()
-    cal = CalendarDay.objects.filter(date=d).first()
-    return render(request, "core/_day_row.html",
-                  {"row": _row(emp, d, cal, wd), "employee": emp, "statuses": WorkStatus.choices})
+    return render(request, "core/_save_response.html",
+                  {"employee": emp, "sel": _panel_ctx(emp, d), "day": s.day_dict(emp, d),
+                   "statuses": WorkStatus.choices, "selected": d})
 
 
 def bulk_fill(request, pk):
@@ -103,3 +122,98 @@ def bulk_fill(request, pk):
         d += timedelta(days=1)
     messages.success(request, f"Заполнено дней: {created} (выходные и праздники пропущены)")
     return redirect(f"{reverse('core:employee_month', args=[pk])}?year={y}&month={m}")
+
+from .models import ConfigTag, OrderItem, Product
+
+
+def day_view(request, pk, date):
+    emp = get_object_or_404(Employee, pk=pk)
+    d = date.fromisoformat(date)
+    wd, _ = WorkDay.objects.get_or_create(employee=emp, date=d)
+    items = wd.order_items.filter(is_deleted=False).select_related("product")
+    edit = None
+    if request.GET.get("item"):
+        edit = items.filter(pk=request.GET["item"]).first()
+    return render(request, "core/day.html", {
+        "employee": emp, "wd": wd, "items": items, "edit": edit,
+        "products": Product.objects.filter(is_deleted=False),
+        "config_product": edit.product if edit else None,
+        "config_tags": ConfigTag.objects.filter(is_active=True, product=edit.product) if edit else [],
+    })
+
+
+def save_order(request, pk, date):
+    emp = get_object_or_404(Employee, pk=pk)
+    d = date.fromisoformat(date)
+    wd, _ = WorkDay.objects.get_or_create(employee=emp, date=d)
+    product = get_object_or_404(Product, pk=request.POST["product_id"])
+    item = None
+    if request.POST.get("item_id"):
+        item = get_object_or_404(OrderItem, pk=request.POST["item_id"], work_day=wd)
+    if item is None:
+        item = OrderItem(work_day=wd, product=product)
+    item.product = product
+    item.order_number = request.POST.get("order_number", "")
+    item.quantity = int(request.POST.get("quantity") or 1)
+    price = request.POST.get("fixed_price")
+    if price:
+        item.fixed_price = Decimal(price)
+    elif item.pk is None:
+        item.fixed_price = product.price_per_unit   # заморозка цены из справочника
+    item.variant = request.POST.get("variant", "")
+    item.config_confirmed = bool(request.POST.get("config_confirmed"))
+    item.notes = request.POST.get("notes", "")
+    item.save()
+    item.tags.set(request.POST.getlist("tags"))
+    messages.success(request, "Позиция сохранена")
+    return redirect(f"{reverse('core:day', args=[pk, d.isoformat()])}")
+
+
+def delete_order(request, item_id):
+    item = get_object_or_404(OrderItem, pk=item_id)
+    item.is_deleted = True
+    item.save()
+    wd = item.work_day
+    return redirect(f"{reverse('core:day', args=[wd.employee_id, wd.date.isoformat()])}")
+
+
+def config_fragment(request):
+    product = Product.objects.filter(pk=request.GET.get("product_id")).first()
+    tags = ConfigTag.objects.filter(is_active=True, product=product) if product else []
+    return render(request, "core/_config_block.html",
+                  {"config_product": product, "config_tags": tags, "edit": None})
+
+
+def add_tag(request):
+    product = Product.objects.filter(pk=request.POST.get("product_id")).first()
+    name = request.POST.get("name", "").strip()
+    if name and product:
+        ConfigTag.objects.get_or_create(name=name, product=product)
+    tags = ConfigTag.objects.filter(is_active=True, product=product) if product else []
+    return render(request, "core/_config_block.html",
+                  {"config_product": product, "config_tags": tags, "edit": None})
+
+
+def bulk_price_fix(request, pk):
+    emp = get_object_or_404(Employee, pk=pk)
+    y = int(request.POST["year"]); m = int(request.POST["month"])
+    pid = request.POST.get("product_id")
+    qs = OrderItem.objects.filter(work_day__employee=emp, work_day__date__year=y,
+                                  work_day__date__month=m, is_deleted=False)
+    if pid:
+        qs = qs.filter(product_id=pid)
+    n = 0
+    for it in qs.select_related("product"):
+        it.fixed_price = it.product.price_per_unit
+        it.save(); n += 1
+    messages.success(request, f"Пересчитано цен: {n}")
+    return redirect(f"{reverse('core:employee_month', args=[pk])}?year={y}&month={m}")
+
+
+def toggle_no_production(request, pk, date):
+    emp = get_object_or_404(Employee, pk=pk)
+    d = date.fromisoformat(date)
+    wd, _ = WorkDay.objects.get_or_create(employee=emp, date=d)
+    wd.no_production = not wd.no_production
+    wd.save()
+    return redirect(f"{reverse('core:day', args=[pk, d.isoformat()])}")

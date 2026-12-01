@@ -13,6 +13,20 @@
  .muted{color:#888}
  input[type=time]{width:90px}
  .btn{padding:6px 12px;border:1px solid #888;border-radius:6px;background:#eee;cursor:pointer}
+ .layout{display:flex;gap:16px;align-items:flex-start}
+ .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;flex:2}
+ .wd{text-align:center;font-weight:600;color:#666}
+ .tile{min-height:70px;border-radius:6px;padding:6px;color:#fff;cursor:pointer;position:relative;font-size:12px}
+ .tile .num{font-size:18px;font-weight:700;display:block}
+ .tile .t{display:block}
+ .tile.green{background:#3d9c40}.tile.orange{background:#e08a00}
+ .tile.red{background:#c62828}.tile.blue{background:#1f6fb2}
+ .tile.grey{background:#dcdcdc;color:#333}
+ .tile.selected{outline:3px solid #222}
+ .badge{position:absolute;top:4px;right:4px;background:#000a;color:#fff;border-radius:8px;padding:0 6px}
+ #panel{flex:1;background:#eef1f5;border-radius:8px;padding:12px}
+ .order{display:inline-block;border:1px solid #555;border-radius:4px;padding:0 6px;margin:0 2px}
+@media(max-width:1000px){.layout{flex-direction:column}}
 </style></head>
 <body>
 <nav><a href="{% url 'core:dashboard' %}">← Главная</a></nav>

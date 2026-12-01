@@ -66,11 +66,28 @@ class Product(TimeStampedModel):
     code = models.CharField("код", max_length=20, unique=True)
     price_per_unit = models.DecimalField("расценка за шт.", max_digits=10, decimal_places=2)
     is_deleted = models.BooleanField("удалён", default=False)
+    variant_options = models.JSONField("разновидности", default=list, blank=True)
 
     class Meta:
         verbose_name = "изделие"
         verbose_name_plural = "изделия"
         ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+class ConfigTag(TimeStampedModel):
+    name = models.CharField("название", max_length=100)
+    product = models.ForeignKey(
+        Product, verbose_name="тип шкафа (пусто = универсальный)",
+        null=True, blank=True, on_delete=models.CASCADE, related_name="config_tags")
+    is_active = models.BooleanField("активен", default=True)
+
+    class Meta:
+        verbose_name = "опция конфигурации"
+        verbose_name_plural = "опции конфигурации"
+        ordering = ["name"]
+        constraints = [models.UniqueConstraint(fields=["name", "product"], name="uniq_tag_product")]
 
     def __str__(self):
         return self.name
@@ -120,6 +137,7 @@ class WorkDay(TimeStampedModel):
     status = models.CharField(
         "статус", max_length=10, choices=WorkStatus.choices, default=WorkStatus.WORKED
     )
+    no_production = models.BooleanField("без продукции (простой/обучение)", default=False)
     trip_rate_applied = models.DecimalField(
         "применённая средняя ставка",
         max_digits=10, decimal_places=2, null=True, blank=True,
@@ -152,6 +170,9 @@ class OrderItem(TimeStampedModel):
     fixed_price = models.DecimalField("зафиксированная цена", max_digits=10, decimal_places=2)
     notes = models.TextField("заметки", blank=True)
     is_deleted = models.BooleanField("удалён", default=False)
+    variant = models.CharField("разновидность", max_length=50, blank=True)
+    config_confirmed = models.BooleanField("конфигурация подтверждена", default=False)
+    tags = models.ManyToManyField(ConfigTag, blank=True, related_name="order_items", verbose_name="опции")
 
     class Meta:
         verbose_name = "позиция заказа"

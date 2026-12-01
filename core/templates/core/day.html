@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ employee.short_name }} — {{ wd.date|date:"d.m.Y" }}</h1>
+<p class="muted">Статус: {{ wd.get_status_display }} · Пришёл {{ wd.time_in|time:"H:i" }} · Ушёл {{ wd.time_out|time:"H:i" }}
+   (время правится в сетке месяца)</p>
+<form method="post" action="{% url 'core:no_production' employee.id wd.date|date:'Y-m-d' %}">
+ {% csrf_token %}<button class="btn">{% if wd.no_production %}✓ без продукции{% else %}отметить «без продукции»{% endif %}</button>
+</form>
+
+<h2>Позиции заказов</h2>
+<table>
+<tr><th>№</th><th>Изделие</th><th>Разновидность</th><th>Кол-во</th><th>Цена</th><th>Сумма</th><th>Конфиг</th><th></th></tr>
+{% for it in items %}
+<tr>
+ <td>{{ it.order_number }}</td><td>{{ it.product }}</td><td>{{ it.variant|default:"—" }}</td>
+ <td>{{ it.quantity }}</td><td>{{ it.fixed_price }}</td><td>{{ it.total }}</td>
+ <td>{% if it.config_confirmed %}✓{% else %}<span style="color:red">не подтв.{% endif %}</td>
+ <td><a href="?item={{ it.id }}">править</a> ·
+     <a href="{% url 'core:delete_order' it.id %}">удалить</a></td>
+</tr>
+{% empty %}<tr><td colspan="8" class="muted">пока нет позиций</td></tr>{% endfor %}
+</table>
+
+<h2>{% if edit %}Редактирование{% else %}Добавить{% endif %} позицию</h2>
+<form method="post" action="{% url 'core:save_order' employee.id wd.date|date:'Y-m-d' %}">
+ {% csrf_token %}
+ {% if edit %}<input type="hidden" name="item_id" value="{{ edit.id }}">{% endif %}
+ <label>№ заказа <input name="order_number" value="{{ edit.order_number|default:'' }}" required></label>
+ <label>Изделие
+  <select name="product_id" id="product-select" hx-get="{% url 'core:config_fragment' %}"
+          hx-include="this" hx-target="#config-block" hx-trigger="change" required>
+   <option value="">—</option>
+   {% for p in products %}
+    <option value="{{ p.id }}" {% if edit and edit.product_id == p.id %}selected{% endif %}>{{ p.name }}</option>
+   {% endfor %}
+  </select>
+ </label>
+ <label>Кол-во <input type="number" name="quantity" min="1" value="{{ edit.quantity|default:1 }}"></label>
+ <label>Цена <input name="fixed_price" value="{{ edit.fixed_price|default:'' }}" placeholder="пусто = из справочника"></label>
+ {% include "core/_config_block.html" %}
+ <label>Заметки <textarea name="notes">{{ edit.notes|default:'' }}</textarea></label>
+ <button class="btn">Сохранить</button>
+</form>
+<p><a href="{% url 'core:employee_month' employee.id %}">← к месяцу</a></p>
+{% endblock %}

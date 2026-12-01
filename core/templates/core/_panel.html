@@ -1,0 +1,17 @@
+<div class="panel">
+ <h2>{{ sel.date|date:'j F' }}</h2>
+ <form hx-post="{% url 'core:save_day' employee.id sel.date|date:'Y-m-d' %}" hx-target="#panel">
+  {% csrf_token %}
+  <label>Статус
+   <select name="status">{% for v,l in statuses %}<option value="{{ v }}" {% if sel.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  </label>
+  <label>Приход <input type="time" name="time_in" value="{% if sel.time_in %}{{ sel.time_in|time:'H:i' }}{% endif %}"></label>
+  <label>Уход <input type="time" name="time_out" value="{% if sel.time_out %}{{ sel.time_out|time:'H:i' }}{% endif %}"></label>
+  <button class="btn">сохранить</button>
+ </form>
+ <p>Заказы:
+  {% for n in sel.orders_list %}<span class="order" title="модалка — следующий шаг">{{ n }}</span>{% empty %}—{% endfor %}
+ </p>
+ <a class="btn" href="{% url 'core:day' employee.id sel.date|date:'Y-m-d' %}">+ добавить заказ</a>
+ <p>Переработка: {{ sel.overtime|floatformat:1 }} часов</p>
+</div>
