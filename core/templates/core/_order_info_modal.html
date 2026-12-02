@@ -1,0 +1,36 @@
+<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Заказ №{{ order_number }} · {{ d|date:'d.m.Y' }}</h3>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <table>
+        <tr><th>Изделие</th><th>Разновидность</th><th>Кол-во</th><th>Цена</th><th>Сумма</th><th>Конфиг</th><th></th></tr>
+        {% for it in items %}
+        <tr>
+          <td>{{ it.product }}</td>
+          <td>{{ it.variant|default:'—' }}</td>
+          <td>{{ it.quantity }}</td>
+          <td>{{ it.fixed_price }}</td>
+          <td>{{ it.total }}</td>
+          <td>{% if it.config_confirmed %}✓{% else %}<span style="color:#c62828">не подтв.</span>{% endif %}</td>
+          <td>
+            <button class="btn" hx-get="{% url 'core:order_modal' employee.id d|date:'Y-m-d' %}?item={{ it.id }}" hx-target="#modal-root">править</button>
+            <form style="display:inline" hx-post="{% url 'core:delete_order' it.id %}" hx-target="#modal-root">
+              {% csrf_token %}<button class="btn">удалить</button>
+            </form>
+          </td>
+        </tr>
+        {% if it.notes %}<tr><td colspan="7" class="muted">{{ it.notes }}</td></tr>{% endif %}
+        {% empty %}
+        <tr><td colspan="7" class="muted">позиций нет</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" hx-get="{% url 'core:order_modal' employee.id d|date:'Y-m-d' %}" hx-target="#modal-root">+ добавить позицию</button>
+      <button class="btn" onclick="closeModal()">закрыть</button>
+    </div>
+  </div>
+</div>

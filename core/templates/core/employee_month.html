@@ -1,25 +1,27 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>{{ employee.short_name }} — {{ month_label }}</h1>
-<p><a href="?year={{ prev.y }}&month={{ prev.m }}">←</a>
-   <a href="?year={{ next.y }}&month={{ next.m }}">→</a>
-   · Ставка {{ money.rate|floatformat:2 }} ₽/ч · Премия {{ money.bonus|floatformat:2 }} ₽ ·
-   Итого {{ money.total|floatformat:2 }} ₽ · Карточек {{ cards }} ·
-   {% if cards >= 3 %}Качество {{ quality|floatformat:0 }}%{% else %}качество: мало данных{% endif %} ·
-   Покрытие {{ coverage|floatformat:0 }}%</p>
-<form method="post" action="{% url 'core:bulk_fill' employee.id %}">
- {% csrf_token %}
- <input type="hidden" name="year" value="{{ year }}"><input type="hidden" name="month" value="{{ month }}">
- <input type="hidden" name="start" value="{{ month_start|date:'Y-m-d' }}">
- <input type="hidden" name="end" value="{{ month_end|date:'Y-m-d' }}">
- <button class="btn">заполнить по-умолчанию</button>
-</form>
+<p class="stats">
+  <a href="?year={{ prev.y }}&month={{ prev.m }}">←</a>
+  <a href="?year={{ next.y }}&month={{ next.m }}">→</a>
+  <span>· Ставка {{ money.rate|floatformat:2 }} ₽/ч</span>
+  <span>· Премия {{ money.bonus|floatformat:2 }} ₽</span>
+  <form method="post" action="{% url 'core:bulk_fill' employee.id %}" class="inline-form">
+    {% csrf_token %}
+    <input type="hidden" name="year" value="{{ year }}">
+    <input type="hidden" name="month" value="{{ month }}">
+    <input type="hidden" name="start" value="{{ month_start|date:'Y-m-d' }}">
+    <input type="hidden" name="end" value="{{ month_end|date:'Y-m-d' }}">
+    <button class="btn">заполнить по-умолчанию</button>
+  </form>
+</p>
 <div class="layout">
- <div class="grid">
-  <div class="wd">ПН</div><div class="wd">ВТ</div><div class="wd">СР</div>
-  <div class="wd">ЧТ</div><div class="wd">ПТ</div><div class="wd">СБ</div><div class="wd">ВС</div>
-  {% for day in grid %}{% include "core/_tile.html" %}{% endfor %}
- </div>
- <div id="panel">{% include "core/_panel.html" %}</div>
+  <div class="grid">
+    <div class="wd">ПН</div><div class="wd">ВТ</div><div class="wd">СР</div>
+    <div class="wd">ЧТ</div><div class="wd">ПТ</div><div class="wd">СБ</div><div class="wd">ВС</div>
+    {% for b in blanks %}<div class="cell-empty"></div>{% endfor %}
+    {% for day in grid %}{% include "core/_tile.html" %}{% endfor %}
+  </div>
+  <div id="panel">{% include "core/_panel.html" %}</div>
 </div>
 {% endblock %}

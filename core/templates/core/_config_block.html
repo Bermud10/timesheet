@@ -1,30 +1,29 @@
 <div id="config-block">
 {% if config_product %}
   {% if config_product.variant_options %}
-   <label>Разновидность*:
-    <select name="variant">
-      <option value="">—</option>
-      {% for v in config_product.variant_options %}
-       <option value="{{ v }}" {% if edit and edit.variant == v %}selected{% endif %}>{{ v }}</option>
-      {% endfor %}
-    </select>
-   </label>
+    <label class="field">Разновидность*
+      <select name="variant">
+        <option value="">не указано</option>
+        {% for v in config_product.variant_options %}
+          <option value="{{ v }}" {% if edit and edit.variant == v %}selected{% endif %}>{{ v }}</option>
+        {% endfor %}
+      </select>
+    </label>
   {% endif %}
   <div>Опции:
-   {% for t in config_tags %}
-    <label><input type="checkbox" name="tags" value="{{ t.id }}"
-      {% if edit and t in edit.tags.all %}checked{% endif %}> {{ t.name }}</label>
-   {% empty %}<span class="muted">пока нет</span>{% endfor %}
+    {% for t in config_tags %}
+      <label><input type="checkbox" name="tags" value="{{ t.id }}" {% if edit and t in edit.tags.all %}checked{% endif %}> {{ t.name }}</label>
+    {% empty %}<span class="muted">пока нет</span>{% endfor %}
   </div>
   <form hx-post="{% url 'core:add_tag' %}" hx-target="#config-block" hx-swap="outerHTML">
-   {% csrf_token %}
-   <input type="hidden" name="product_id" value="{{ config_product.id }}">
-   <input name="name" placeholder="новая опция">
-   <button class="btn">+ добавить</button>
+    {% csrf_token %}
+    <input type="hidden" name="product_id" value="{{ config_product.id }}">
+    <input name="name" placeholder="новая опция">
+    <button class="btn">+ добавить</button>
   </form>
-  <label><input type="checkbox" name="config_confirmed" value="1"
-    {% if edit and edit.config_confirmed %}checked{% endif %}>
-    конфигурацию подтвердил (в т.ч. база без допов)</label>
+  <label><input type="checkbox" name="no_extra" value="1"
+    {% if edit and edit.config_confirmed and not edit.tags.exists and not edit.variant %}checked{% endif %}>
+    нет доп функционала</label>
 {% else %}
   <span class="muted">выбери изделие, чтобы увидеть конфигурацию</span>
 {% endif %}
