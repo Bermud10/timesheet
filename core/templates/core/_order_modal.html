@@ -1,7 +1,7 @@
 <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
   <div class="modal">
     <div class="modal-head">
-      <h3>{% if edit %}Редактирование позиции{% else %}Добавить заказ{% endif %} для {{ d|date:'d.m.Y' }}</h3>
+      <h3>{% if edit %}Редактирование позиции{% else %}Добавить заказ{% endif %} · {{ d|date:'d.m.Y' }}</h3>
       <button class="modal-close" onclick="closeModal()">×</button>
     </div>
     <div class="modal-body">
@@ -12,7 +12,8 @@
           <input name="order_number" value="{{ edit.order_number|default:'' }}" required>
         </label>
         <label class="field">Изделие
-          <select name="product_id" hx-get="{% url 'core:config_fragment' %}" hx-include="this" hx-target="#config-block" hx-trigger="change" required>
+          <select name="product_id" hx-get="{% url 'core:config_fragment' %}" hx-include="this"
+                  hx-target="#config-area" hx-swap="outerHTML" hx-trigger="change" required>
             <option value="">не указано</option>
             {% for p in products %}
               <option value="{{ p.id }}" {% if edit and edit.product_id == p.id %}selected{% endif %}>{{ p.name }}</option>
@@ -22,10 +23,7 @@
         <label class="field">Кол-во
           <input type="number" name="quantity" min="1" value="{{ edit.quantity|default:1 }}">
         </label>
-        <label class="field">Цена
-          <input name="fixed_price" value="{{ edit.fixed_price|default:'' }}" placeholder="пусто = из справочника">
-        </label>
-        {% include "core/_config_block.html" %}
+        {% include "core/_config_area.html" %}
         <label class="field">Заметки
           <textarea name="notes" rows="3">{{ edit.notes|default:'' }}</textarea>
         </label>

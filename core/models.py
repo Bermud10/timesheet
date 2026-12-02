@@ -1,4 +1,5 @@
 from django.db import models
+from django.contrib.postgres.search import SearchVectorField
 
 
 class TimeStampedModel(models.Model):
@@ -169,6 +170,7 @@ class OrderItem(TimeStampedModel):
     quantity = models.PositiveIntegerField("количество", default=1)
     fixed_price = models.DecimalField("зафиксированная цена", max_digits=10, decimal_places=2)
     notes = models.TextField("заметки", blank=True)
+    notes_fts = SearchVectorField(null=True, blank=True)
     is_deleted = models.BooleanField("удалён", default=False)
     variant = models.CharField("разновидность", max_length=50, blank=True)
     config_confirmed = models.BooleanField("конфигурация подтверждена", default=False)

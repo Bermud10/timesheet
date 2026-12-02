@@ -2,8 +2,6 @@
 {% include "core/_tile.html" with oob=True %}
 {% if toast %}
 <div id="toasts" hx-swap-oob="beforeend">
-  <div class="toast">{{ toast }}
-    {% if undo_item %}<a hx-post="{% url 'core:restore_order' undo_item.id %}" hx-target="closest .toast" hx-swap="outerHTML">вернуть</a>{% endif %}
-  </div>
+  <div class="toast">{{ toast }}</div>
 </div>
 {% endif %}

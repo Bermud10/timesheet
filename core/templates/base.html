@@ -51,10 +51,25 @@
  #toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:60}
  .toast{background:#222;color:#fff;border-radius:8px;padding:10px 14px;box-shadow:0 6px 20px rgba(0,0,0,.3);display:flex;gap:10px;align-items:center}
  .toast a{color:#7fd184;cursor:pointer;text-decoration:underline}
+ .search-form{display:flex;gap:8px;margin:16px 0;align-items:center}
+ .search-input{flex:1;padding:8px 12px;border:1px solid #ccc;border-radius:6px;font-size:14px}
+ .search-select{padding:8px;border:1px solid #ccc;border-radius:6px}
+ .search-results{margin:24px 0;padding:16px;background:#f5f7fa;border-radius:8px}
+ .search-results h2{margin:0 0 16px 0;font-size:18px}
+ .search-results h3{margin:20px 0 12px 0;font-size:16px;color:#1f6fb2}
+ .results-list{display:flex;flex-direction:column;gap:12px}
+ .result-item{background:#fff;border:1px solid #e3e8ee;border-radius:6px;padding:12px}
+ .result-header{display:flex;gap:12px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+ .result-body{color:#555;margin-bottom:8px}
+ .notes-text{font-style:italic}
+ .btn-small{display:inline-block;padding:4px 10px;font-size:12px;text-decoration:none;color:#1f6fb2;border:1px solid #1f6fb2;border-radius:4px}
+ .btn-small:hover{background:#1f6fb2;color:#fff}
  @media(max-width:1000px){.layout{flex-direction:column}}
 </style></head>
 <body>
-<nav><a href="{% url 'core:dashboard' %}">← Главная</a></nav>
+<nav>
+  <a href="{% url 'core:dashboard' %}">← Главная</a>
+</nav>
 {% if messages %}{% for m in messages %}<p style="color:green">{{ m }}</p>{% endfor %}{% endif %}
 {% block content %}{% endblock %}
 <div id="modal-root"></div>

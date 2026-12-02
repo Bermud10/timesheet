@@ -3,6 +3,8 @@
 <h1>Табель — {{ month_label }}</h1>
 <p><a href="?year={{ prev.y }}&month={{ prev.m }}">←</a>
    <a href="?year={{ next.y }}&month={{ next.m }}">→</a></p>
+   <p><a href="{% url 'core:search' %}" class="btn">🔍 Поиск</a></p>
+   <p><a href="{% url 'admin:index' %}" class="btn">⚙️ Админка</a></p>
 <div class="cards">
 {% for c in cards %}
  <div class="card">

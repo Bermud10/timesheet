@@ -18,4 +18,5 @@ urlpatterns = [
     path("order/<int:item_id>/restore/", views.restore_order, name="restore_order"),
     path("config-fragment/", views.config_fragment, name="config_fragment"),
     path("add-tag/", views.add_tag, name="add_tag"),
+    path("search/", views.search, name="search"),
 ]

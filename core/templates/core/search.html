@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Поиск</h1>
+
+<form method="get" action="{% url 'core:search' %}" class="search-form">
+  <input type="text" name="q" value="{{ q|default:'' }}" placeholder="Номер заказа, изделие, заметка..." class="search-input" autofocus>
+  <select name="period" class="search-select">
+    <option value="all" {% if period == "all" %}selected{% endif %}>за всё время</option>
+    <option value="month" {% if period == "month" %}selected{% endif %}>этот месяц</option>
+    <option value="quarter" {% if period == "quarter" %}selected{% endif %}>квартал</option>
+    <option value="year" {% if period == "year" %}selected{% endif %}>год</option>
+  </select>
+  <button type="submit" class="btn">Найти</button>
+</form>
+
+{% if q %}
+<div class="search-results">
+  <h2>Результаты поиска: "{{ q }}"</h2>
+  
+  {% if orders %}
+  <h3>📦 Заказы ({{ orders|length }}{% if orders_more %}+{% endif %})</h3>
+  <div class="results-list">
+    {% for item in orders %}
+    <div class="result-item">
+      <div class="result-header">
+        <strong>№{{ item.order_number }}</strong>
+        <span>{{ item.work_day.date|date:"d.m.Y" }}</span>
+        <span>{{ item.work_day.employee.short_name }}</span>
+        <span class="muted">{{ item.work_day.employee.department }}</span>
+      </div>
+      <div class="result-body">
+        {{ item.product }} × {{ item.quantity }} · {{ item.fixed_price }} ₽
+      </div>
+     <button class="btn-small" hx-get="{% url 'core:order_info_modal' item.work_day.employee.id item.work_day.date|date:'Y-m-d' item.order_number %}" hx-target="#modal-root">Открыть заказ →</button>
+    </div>
+    {% endfor %}
+  </div>
+  {% if orders_more %}<p class="muted">Найдено больше 10 результатов. Уточните запрос.</p>{% endif %}
+  {% endif %}
+  
+  {% if products %}
+  <h3>🔧 Изделия ({{ products|length }}{% if products_more %}+{% endif %})</h3>
+  <div class="results-list">
+    {% for p in products %}
+    <div class="result-item">
+      <div class="result-header">
+        <strong>{{ p.name }}</strong>
+        <span class="muted">{{ p.code }}</span>
+        <span>{{ p.price_per_unit }} ₽/шт</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  
+  {% if notes %}
+  <h3>📝 Заметки ({{ notes|length }}{% if notes_more %}+{% endif %})</h3>
+  <div class="results-list">
+    {% for item in notes %}
+    <div class="result-item">
+      <div class="result-header">
+        <strong>№{{ item.order_number }}</strong>
+        <span>{{ item.work_day.date|date:"d.m.Y" }}</span>
+        <span>{{ item.work_day.employee.short_name }}</span>
+      </div>
+      <div class="result-body notes-text">{{ item.notes }}</div>
+      <button class="btn-small" hx-get="{% url 'core:order_info_modal' item.work_day.employee.id item.work_day.date|date:'Y-m-d' item.order_number %}" hx-target="#modal-root">Открыть заказ →</button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  
+  {% if not orders and not products and not notes %}
+  <p class="muted">Ничего не найдено.</p>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

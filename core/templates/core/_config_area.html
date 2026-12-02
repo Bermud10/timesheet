@@ -1,0 +1,8 @@
+<div id="config-area">
+  <label class="field">Цена
+    <input name="fixed_price"
+           value="{% if edit %}{{ edit.fixed_price }}{% else %}{{ price|default:'' }}{% endif %}"
+           placeholder="пусто = из справочника">
+  </label>
+  {% include "core/_config_block.html" %}
+</div>

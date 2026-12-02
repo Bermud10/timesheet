@@ -7,6 +7,8 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
+from django.db.models import Q
+from django.contrib.postgres.search import SearchQuery
 from . import services as s
 from .models import (CalendarDay, ConfigTag, DayType, Employee, OrderItem,
                      Product, WorkDay, WorkStatus)
@@ -190,9 +192,12 @@ def save_order(request, pk, day):
     item.product = product
     item.order_number = request.POST.get("order_number", "")
     item.quantity = int(request.POST.get("quantity") or 1)
-    price = request.POST.get("fixed_price")
+    price = request.POST.get("fixed_price", "").strip().replace(",", ".")
     if price:
-        item.fixed_price = Decimal(price)
+        try:
+            item.fixed_price = Decimal(price)
+        except Exception:
+            item.fixed_price = product.price_per_unit
     elif item.pk is None:
         item.fixed_price = product.price_per_unit
     item.variant = request.POST.get("variant", "")
@@ -208,13 +213,20 @@ def save_order(request, pk, day):
 
 def delete_order(request, item_id):
     item = get_object_or_404(OrderItem, pk=item_id)
-    item.is_deleted = True
-    item.save()
     wd = item.work_day
     emp = wd.employee
+    
+    if request.method == "GET":
+        # Показать модалку подтверждения
+        return render(request, "core/_delete_confirm_modal.html",
+                      {"item": item, "employee": emp})
+    
+    # POST — выполнить удаление
+    item.is_deleted = True
+    item.save()
     info = render(request, "core/_order_info_modal.html", _info_ctx(emp, wd, item.order_number))
     oob = render(request, "core/_oob_refresh.html",
-                 _refresh_ctx(emp, wd.date, toast="Позиция удалена", undo_item=item))
+             _refresh_ctx(emp, wd.date, toast="Позиция удалена"))
     return HttpResponse(info.content + oob.content)
 
 
@@ -233,8 +245,10 @@ def restore_order(request, item_id):
 def config_fragment(request):
     product = Product.objects.filter(pk=request.GET.get("product_id")).first()
     tags = ConfigTag.objects.filter(is_active=True, product=product) if product else []
-    return render(request, "core/_config_block.html",
-                  {"config_product": product, "config_tags": tags, "edit": None})
+    price = product.price_per_unit if product else ""
+    return render(request, "core/_config_area.html",
+                  {"config_product": product, "config_tags": tags,
+                   "edit": None, "price": price})
 
 
 def add_tag(request):
@@ -245,3 +259,70 @@ def add_tag(request):
     tags = ConfigTag.objects.filter(is_active=True, product=product) if product else []
     return render(request, "core/_config_block.html",
                   {"config_product": product, "config_tags": tags, "edit": None})
+
+def search(request):
+    q = request.GET.get("q", "").strip()
+    period = request.GET.get("period", "all")
+    
+    # Фильтр по дате
+    date_filter = {}
+    if period != "all":
+        from datetime import timedelta
+        today = date.today()
+        if period == "month":
+            start = date(today.year, today.month, 1)
+            date_filter = {"work_day__date__gte": start}
+        elif period == "quarter":
+            start = today - timedelta(days=90)
+            date_filter = {"work_day__date__gte": start}
+        elif period == "year":
+            start = date(today.year, 1, 1)
+            date_filter = {"work_day__date__gte": start}
+    
+    orders = []
+    products = []
+    notes = []
+    orders_more = False
+    products_more = False
+    notes_more = False
+    
+    if q:
+        # Поиск по номеру заказа
+        order_qs = OrderItem.objects.filter(
+        Q(order_number__icontains=q) | 
+        Q(product__name__icontains=q) | 
+        Q(product__code__icontains=q),
+        is_deleted=False,
+        **date_filter
+        ).select_related("work_day__employee__department", "product").distinct()
+        
+        orders_count = order_qs.count()
+        orders = list(order_qs[:10])
+        orders_more = orders_count > 10
+        
+        # Поиск по изделию
+        product_qs = Product.objects.filter(
+            Q(name__icontains=q) | Q(code__icontains=q),
+            is_deleted=False
+        )
+        products_count = product_qs.count()
+        products = list(product_qs[:10])
+        products_more = products_count > 10
+        
+        # Поиск по заметкам (FTS)
+        notes_qs = OrderItem.objects.filter(
+            notes_fts=SearchQuery(q, config='russian'),
+            is_deleted=False,
+            **date_filter
+        ).select_related("work_day__employee__department", "product").distinct()
+        
+        notes_count = notes_qs.count()
+        notes = list(notes_qs[:10])
+        notes_more = notes_count > 10
+    
+    return render(request, "core/search.html", {
+        "q": q, "period": period,
+        "orders": orders, "orders_more": orders_more,
+        "products": products, "products_more": products_more,
+        "notes": notes, "notes_more": notes_more,
+    })

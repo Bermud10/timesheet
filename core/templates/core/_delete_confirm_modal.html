@@ -1,0 +1,18 @@
+<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Подтверждение удаления</h3>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <p>Удалить позицию <strong>№{{ item.order_number }}</strong> ({{ item.product }} × {{ item.quantity }})?</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" hx-get="{% url 'core:order_info_modal' employee.id item.work_day.date|date:'Y-m-d' item.order_number %}" hx-target="#modal-root">отмена</button>
+      <form hx-post="{% url 'core:delete_order' item.id %}" hx-target="#modal-root" style="display:inline">
+        {% csrf_token %}
+        <button class="btn" style="background:#c62828;color:#fff;border-color:#c62828">удалить</button>
+      </form>
+    </div>
+  </div>
+</div>

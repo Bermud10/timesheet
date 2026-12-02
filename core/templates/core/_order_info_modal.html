@@ -18,7 +18,7 @@
           <td>
             <button class="btn" hx-get="{% url 'core:order_modal' employee.id d|date:'Y-m-d' %}?item={{ it.id }}" hx-target="#modal-root">править</button>
             <form style="display:inline" hx-post="{% url 'core:delete_order' it.id %}" hx-target="#modal-root">
-              {% csrf_token %}<button class="btn">удалить</button>
+              {% csrf_token %}<button class="btn" hx-get="{% url 'core:delete_order' it.id %}" hx-target="#modal-root">удалить</button>
             </form>
           </td>
         </tr>
