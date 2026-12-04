@@ -1,15 +1,17 @@
 <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
   <div class="modal">
     <div class="modal-head">
-      <h3>{% if edit %}Редактирование позиции{% else %}Добавить заказ{% endif %} · {{ d|date:'d.m.Y' }}</h3>
+      <h3>{% if edit %}Редактирование{% else %}{% if is_misc %}Прочая работа{% else %}Добавить заказ{% endif %}{% endif %} · {{ d|date:'d.m.Y' }}</h3>
       <button class="modal-close" onclick="closeModal()">×</button>
     </div>
     <div class="modal-body">
       <form class="modal-form" hx-post="{% url 'core:save_order' employee.id d|date:'Y-m-d' %}" hx-target="#modal-root">
         {% csrf_token %}
         {% if edit %}<input type="hidden" name="item_id" value="{{ edit.id }}">{% endif %}
-        <label class="field">№ заказа
-          <input name="order_number" value="{{ edit.order_number|default:'' }}" required>
+        {% if is_misc %}<input type="hidden" name="is_misc" value="1">{% endif %}
+        <label class="field" id="order-number-field" {% if is_misc %}style="display:none"{% endif %}>
+          № заказа
+          <input name="order_number" value="{{ edit.order_number|default:'' }}" {% if not is_misc %}required{% endif %}>
         </label>
         <label class="field">Изделие
           <select name="product_id" hx-get="{% url 'core:config_fragment' %}" hx-include="this"

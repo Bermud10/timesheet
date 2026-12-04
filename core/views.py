@@ -33,10 +33,18 @@ def _get_month(request):
 
 def _panel_ctx(emp, dt):
     wd = WorkDay.objects.filter(employee=emp, date=dt).prefetch_related("order_items").first()
-    orders_list = sorted({it.order_number for it in wd.order_items.all() if not it.is_deleted}) if wd else []
-    return {"date": dt, "wd": wd, "orders_list": orders_list,
-            "overtime": s.day_overtime(wd), "time_in": wd.time_in if wd else None,
-            "time_out": wd.time_out if wd else None, "status": wd.status if wd else None}
+    if wd:
+        items = [it for it in wd.order_items.all() if not it.is_deleted]
+        orders_list = sorted({it.order_number for it in items if it.order_number})
+        misc_count = sum(1 for it in items if not it.order_number)
+    else:
+        orders_list = []
+        misc_count = 0
+    return {
+        "date": dt, "wd": wd, "orders_list": orders_list, "misc_count": misc_count,
+        "overtime": s.day_overtime(wd), "time_in": wd.time_in if wd else None,
+        "time_out": wd.time_out if wd else None, "status": wd.status if wd else None,
+    }
 
 
 def _refresh_ctx(emp, d, toast=None, undo_item=None):
@@ -157,11 +165,14 @@ def order_modal(request, pk, day):
     emp = get_object_or_404(Employee, pk=pk)
     d = date.fromisoformat(day)
     edit = None
+    is_misc = request.GET.get("misc") == "1"
     if request.GET.get("item"):
         edit = OrderItem.objects.filter(
             pk=request.GET["item"], work_day__employee=emp, work_day__date=d).first()
+        if edit and not edit.order_number:
+            is_misc = True
     return render(request, "core/_order_modal.html", {
-        "employee": emp, "d": d, "edit": edit,
+        "employee": emp, "d": d, "edit": edit, "is_misc": is_misc,
         "products": Product.objects.filter(is_deleted=False),
         "config_product": edit.product if edit else None,
         "config_tags": ConfigTag.objects.filter(is_active=True, product=edit.product) if edit else [],
@@ -190,7 +201,7 @@ def save_order(request, pk, day):
     if item is None:
         item = OrderItem(work_day=wd, product=product)
     item.product = product
-    item.order_number = request.POST.get("order_number", "")
+    item.order_number = "" if request.POST.get("is_misc") else request.POST.get("order_number", "")
     item.quantity = int(request.POST.get("quantity") or 1)
     price = request.POST.get("fixed_price", "").strip().replace(",", ".")
     if price:
@@ -285,6 +296,16 @@ def search(request):
     orders_more = False
     products_more = False
     notes_more = False
+
+    tags_qs = OrderItem.objects.filter(
+    tags__name__icontains=q,
+    is_deleted=False,
+    **date_filter
+    ).select_related("work_day__employee__department", "product").distinct()
+
+    tags_count = tags_qs.count()
+    tags = list(tags_qs[:10])
+    tags_more = tags_count > 10
     
     if q:
         # Поиск по номеру заказа
@@ -325,4 +346,14 @@ def search(request):
         "orders": orders, "orders_more": orders_more,
         "products": products, "products_more": products_more,
         "notes": notes, "notes_more": notes_more,
+        "tags": tags, "tags_more": tags_more,
+    })
+
+def misc_modal(request, pk, day):
+    emp = get_object_or_404(Employee, pk=pk)
+    d = date.fromisoformat(day)
+    wd = WorkDay.objects.filter(employee=emp, date=d).prefetch_related("order_items__product", "order_items__tags").first()
+    items = [it for it in wd.order_items.all() if not it.is_deleted and not it.order_number] if wd else []
+    return render(request, "core/_misc_modal.html", {
+        "employee": emp, "d": d, "items": items,
     })

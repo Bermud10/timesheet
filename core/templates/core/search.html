@@ -23,7 +23,7 @@
     {% for item in orders %}
     <div class="result-item">
       <div class="result-header">
-        <strong>№{{ item.order_number }}</strong>
+        <strong>{% if item.order_number %}№{{ item.order_number }}{% else %}Прочая работа{% endif %}</strong>
         <span>{{ item.work_day.date|date:"d.m.Y" }}</span>
         <span>{{ item.work_day.employee.short_name }}</span>
         <span class="muted">{{ item.work_day.employee.department }}</span>
@@ -59,7 +59,7 @@
     {% for item in notes %}
     <div class="result-item">
       <div class="result-header">
-        <strong>№{{ item.order_number }}</strong>
+        <strong>{% if item.order_number %}№{{ item.order_number }}{% else %}Прочая работа{% endif %}</strong>
         <span>{{ item.work_day.date|date:"d.m.Y" }}</span>
         <span>{{ item.work_day.employee.short_name }}</span>
       </div>
@@ -68,6 +68,26 @@
     </div>
     {% endfor %}
   </div>
+  {% endif %}
+
+  {% if tags %}
+  <h3>⚙️ Опции ({{ tags|length }}{% if tags_more %}+{% endif %})</h3>
+  <div class="results-list">
+   {% for item in tags %}
+    <div class="result-item">
+     <div class="result-header">
+        <strong>{% if item.order_number %}№{{ item.order_number }}{% else %}Прочая работа{% endif %}</strong>
+       <span>{{ item.work_day.date|date:"d.m.Y" }}</span>
+        <span>{{ item.work_day.employee.short_name }}</span>
+      </div>
+     <div class="result-body">
+       {{ item.product }} · Опции: {% for t in item.tags.all %}{{ t.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+     </div>
+     <button class="btn-small" hx-get="{% url 'core:order_info_modal' item.work_day.employee.id item.work_day.date|date:'Y-m-d' item.order_number %}" hx-target="#modal-root">Открыть заказ →</button>
+   </div>
+    {% endfor %}
+  </div>
+  {% if tags_more %}<p class="muted">Найдено больше 10 результатов. Уточните запрос.</p>{% endif %}
   {% endif %}
   
   {% if not orders and not products and not notes %}

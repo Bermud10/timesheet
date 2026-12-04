@@ -5,28 +5,27 @@
       <button class="modal-close" onclick="closeModal()">×</button>
     </div>
     <div class="modal-body">
-      <table>
-        <tr><th>Изделие</th><th>Разновидность</th><th>Кол-во</th><th>Цена</th><th>Сумма</th><th>Конфиг</th><th></th></tr>
-        {% for it in items %}
-        <tr>
-          <td>{{ it.product }}</td>
-          <td>{{ it.variant|default:'—' }}</td>
-          <td>{{ it.quantity }}</td>
-          <td>{{ it.fixed_price }}</td>
-          <td>{{ it.total }}</td>
-          <td>{% if it.config_confirmed %}✓{% else %}<span style="color:#c62828">не подтв.</span>{% endif %}</td>
-          <td>
-            <button class="btn" hx-get="{% url 'core:order_modal' employee.id d|date:'Y-m-d' %}?item={{ it.id }}" hx-target="#modal-root">править</button>
-            <form style="display:inline" hx-post="{% url 'core:delete_order' it.id %}" hx-target="#modal-root">
-              {% csrf_token %}<button class="btn" hx-get="{% url 'core:delete_order' it.id %}" hx-target="#modal-root">удалить</button>
-            </form>
-          </td>
-        </tr>
-        {% if it.notes %}<tr><td colspan="7" class="muted">{{ it.notes }}</td></tr>{% endif %}
-        {% empty %}
-        <tr><td colspan="7" class="muted">позиций нет</td></tr>
-        {% endfor %}
-      </table>
+      {% for it in items %}
+      <div class="position-card">
+        <div class="position-header">{{ it.product }}</div>
+        {% if it.variant %}<div class="position-row"><span class="label">Разновидность:</span> {{ it.variant }}</div>{% endif %}
+        <div class="position-row"><span class="label">Количество:</span> {{ it.quantity }} шт</div>
+        <div class="position-row"><span class="label">Цена:</span> {{ it.fixed_price }} ₽</div>
+        <div class="position-row"><span class="label">Сумма:</span> {{ it.total }} ₽</div>
+        {% if it.tags.all %}
+        <div class="position-row"><span class="label">Опции:</span>
+          <span class="tags-list">{% for t in it.tags.all %}{{ t.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+        </div>
+        {% endif %}
+        {% if it.notes %}<div class="position-row notes-text"><span class="label">Заметки:</span> {{ it.notes }}</div>{% endif %}
+        <div class="position-actions">
+          <button class="btn" hx-get="{% url 'core:order_modal' employee.id d|date:'Y-m-d' %}?item={{ it.id }}" hx-target="#modal-root">Редактировать</button>
+          <button class="btn" hx-get="{% url 'core:delete_order' it.id %}" hx-target="#modal-root">Удалить</button>
+        </div>
+      </div>
+      {% empty %}
+      <p class="muted">позиций нет</p>
+      {% endfor %}
     </div>
     <div class="modal-foot">
       <button class="btn" hx-get="{% url 'core:order_modal' employee.id d|date:'Y-m-d' %}" hx-target="#modal-root">+ добавить позицию</button>

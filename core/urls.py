@@ -19,4 +19,5 @@ urlpatterns = [
     path("config-fragment/", views.config_fragment, name="config_fragment"),
     path("add-tag/", views.add_tag, name="add_tag"),
     path("search/", views.search, name="search"),
+    path("employee/<int:pk>/misc-modal/<str:day>/", views.misc_modal, name="misc_modal"),
 ]

@@ -20,7 +20,15 @@
         <span class="order" hx-get="{% url 'core:order_info_modal' employee.id sel.date|date:'Y-m-d' n %}" hx-target="#modal-root">{{ n }}</span>
       {% empty %}—{% endfor %}
     </p>
-    <button type="button" class="btn" hx-get="{% url 'core:order_modal' employee.id sel.date|date:'Y-m-d' %}" hx-target="#modal-root">+ добавить заказ</button>
+    {% if sel.misc_count > 0 %}
+    <p>Прочие работы: {{ sel.misc_count }}
+      <button type="button" class="btn-small" hx-get="{% url 'core:misc_modal' employee.id sel.date|date:'Y-m-d' %}" hx-target="#modal-root">показать →</button>
+    </p>
+    {% endif %}
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn" hx-get="{% url 'core:order_modal' employee.id sel.date|date:'Y-m-d' %}" hx-target="#modal-root">+ добавить заказ</button>
+      <button type="button" class="btn" hx-get="{% url 'core:order_modal' employee.id sel.date|date:'Y-m-d' %}?misc=1" hx-target="#modal-root">+ прочая работа</button>
+    </div>
     <p>Переработка: {{ sel.overtime|floatformat:1 }} часов</p>
     <button class="btn save">сохранить</button>
   </form>
